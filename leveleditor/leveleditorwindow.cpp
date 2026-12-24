@@ -820,6 +820,7 @@ void LevelEditorWindow::loadArea(int id, bool closeLevel, bool init)
     connect(levelView, &LevelView::updateMinimap, miniMap, &LevelMiniMap::update_);
     connect(levelView, &LevelView::updateMinimapBounds, miniMap, &LevelMiniMap::updateBounds);
     connect(undoStack, &QUndoStack::indexChanged, miniMap, &LevelMiniMap::invalidateCache);
+    connect(miniMap, &LevelMiniMap::scrollTo, levelView, &LevelView::cancelViewportMotion);
     connect(miniMap, &LevelMiniMap::scrollTo, this, &LevelEditorWindow::scrollTo);
     minimapDock->setWidget(miniMap);
 
