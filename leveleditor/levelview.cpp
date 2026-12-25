@@ -378,6 +378,12 @@ QList<QRect> LevelView::pinnedZoneLabelRects() const
     return rects;
 }
 
+void LevelView::cancelViewportMotion()
+{
+    stopScrollAnimations();
+    finishSmoothZoom();
+}
+
 void LevelView::onLevelScrolled()
 {
     const QList<QRect> currentRects = pinnedZoneLabelRects();
@@ -1197,9 +1203,6 @@ void LevelView::handleWheelScroll(QWheelEvent* evt)
     const QPoint pixelDelta = evt->pixelDelta();
     const QPoint angleDelta = evt->angleDelta();
     const bool hasPixelDelta = !pixelDelta.isNull() && pixelDelta != QPoint(0, 0);
-    const bool fractionalAngle = angleDelta.x() % 120 != 0 || angleDelta.y() % 120 != 0;
-    const bool touchpad = evt->source() == Qt::MouseEventSynthesizedBySystem
-            || (hasPixelDelta && fractionalAngle);
 
     if (evt->phase() == Qt::ScrollEnd)
     {
@@ -1207,6 +1210,8 @@ void LevelView::handleWheelScroll(QWheelEvent* evt)
         return;
     }
 
+    // Mouse wheels are not phased/synthesized, like touchpads are
+    const bool touchpad = evt->phase() != Qt::NoScrollPhase || evt->source() == Qt::MouseEventSynthesizedBySystem;
     scrollFromTouchpad = touchpad;
 
     inertiaTimer->stop();
@@ -1307,12 +1312,15 @@ void LevelView::startSmoothScroll(float dx, float dy)
     if (!smoothScrollTimer->isActive())
     {
         lastSmoothScrollPos = QPointF(-1, -1);
+        smoothScrollClock.start();
         startAnimationTimer(smoothScrollTimer);
     }
 }
 
 void LevelView::smoothScrollStep()
 {
+    static constexpr qreal SmoothScrollTimeConstant = 0.020;
+
     const QPointF current(viewportTopLeft());
     const QPointF remaining = smoothScrollTarget - current;
 
@@ -1324,7 +1332,9 @@ void LevelView::smoothScrollStep()
         return;
     }
 
-    QPointF next = current + remaining * 0.35;
+    const qreal dt = qBound(0.001, elapsedSeconds(smoothScrollClock), 0.05);
+    const qreal factor = 1.0 - std::exp(-dt / SmoothScrollTimeConstant);
+    QPointF next = current + remaining * factor;
 
     if (qAbs(next.x() - current.x()) < 1.0 && qAbs(next.y() - current.y()) < 1.0)
         next = smoothScrollTarget;

@@ -92,6 +92,7 @@ public slots:
 
     void requestUpdate();
     void onLevelScrolled();
+    void cancelViewportMotion();
 
 protected:
     bool event(QEvent *) Q_DECL_OVERRIDE;
@@ -159,6 +160,7 @@ private:
     QTimer* smoothScrollTimer;
     QPointF smoothScrollTarget;
     QPointF lastSmoothScrollPos;
+    QElapsedTimer smoothScrollClock;
 
     QTimer* inertiaTimer;
     QPointF inertiaVelocity;
